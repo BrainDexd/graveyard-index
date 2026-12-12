@@ -1,0 +1,118 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Graveyard Index — Solana long-tail backtester without survivorship bias</title>
+<style>
+:root{--bg:#0b0e13;--card:#131922;--line:#232d3d;--tx:#e6edf7;--mut:#8fa1b8;--acc:#3ddc97;--bad:#ff6b6b;--warn:#ffb454}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Inter,system-ui,sans-serif}
+.wrap{max-width:1180px;margin:auto;padding:28px 20px 60px}
+h1{font-size:30px;margin:0}h1 span{color:var(--acc)}h2{font-size:17px;margin:0 0 12px}
+.sub{color:var(--mut);max-width:760px;margin:8px 0 18px}
+.banner{border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:10px 14px;margin:14px 0;font-size:14px}
+.banner.live{border-color:var(--acc);color:var(--acc)}
+.grid{display:grid;grid-template-columns:290px 1fr;gap:16px}.grid.panel-closed{grid-template-columns:1fr}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button,#panelToggle{width:auto;margin:0;padding:10px 14px}
+.controlrow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin-bottom:16px}
+.controlrow .viewtoggle{flex:1 1 280px;margin:0}
+#panelToggle{flex:0 0 auto;white-space:nowrap}
+.toolbar button:focus-visible,#panelToggle:focus-visible,.viewtoggle button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
+input,select{width:100%;background:#0b0e13;border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:8px}
+button{background:var(--acc);color:#06251a;border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;width:100%;margin-top:16px}
+button.ghost{background:transparent;color:var(--tx);border:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:#0e141d;border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi b{font-size:24px;display:block}.kpi small{color:var(--mut)}
+.neg{color:var(--bad)}.pos{color:var(--acc)}.mut{color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:600}
+.dead{color:var(--bad);font-weight:700}.alive{color:var(--acc)}
+.scroll{overflow:auto;max-height:420px}canvas{width:100%;height:260px}
+.assump{font-size:13px;color:var(--mut);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px}
+a{color:var(--acc)}footer{color:var(--mut);font-size:13px;margin-top:20px}
+.bar{display:flex;gap:10px;align-items:center;font-size:13px;margin:4px 0}.bar i{display:block;height:12px;background:var(--acc);border-radius:3px}
+.bar span{width:190px;color:var(--mut)}
+.viewtoggle{display:flex;gap:6px;background:#0e141d;border:1px solid var(--line);border-radius:12px;padding:6px;margin-bottom:16px}
+.viewtoggle button{margin:0;background:transparent;color:var(--mut);padding:10px 12px}
+.viewtoggle button[aria-pressed="true"]{background:var(--acc);color:#06251a}
+.simple-intro{color:var(--mut);margin:-2px 0 14px}
+.simple-note{border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:14px}
+.simple-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:14px}
+.simple-kpi{background:#0e141d;border:1px solid var(--line);border-radius:12px;padding:14px;min-height:112px}
+.simple-kpi b{font-size:27px;line-height:1.1;display:block;margin:4px 0}
+.simple-kpi small{color:var(--mut);display:block;line-height:1.35}
+.explainer{background:#0e141d;border-left:3px solid var(--acc);border-radius:8px;padding:13px 15px;margin:0 0 16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:15px;min-height:190px;background:#171d26}
+.tile.good{background:linear-gradient(145deg,#073522,#0d201b);border-color:#176b4d}
+.tile.bad{background:linear-gradient(145deg,#3a1218,#211319);border-color:#71313a}
+.tile.flat{background:#171d26}
+.tile .pool{font-weight:750;overflow-wrap:anywhere}
+.tile .where{color:var(--mut);font-size:12px}
+.tile .big{font-size:34px;font-weight:800;line-height:1.1;margin:14px 0 2px}
+.tile.good .big{color:var(--acc)}.tile.bad .big{color:var(--bad)}
+.tile .status{font-weight:700;font-size:13px;margin-bottom:10px}
+.tile dl{margin:0;font-size:12.5px}.tile dl div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.tile dt{color:var(--mut)}.tile dd{margin:0;text-align:right;font-weight:650}
+[hidden]{display:none!important}
+</style></head><body><div class="wrap">
+<div class="topbar">
+<h1>Graveyard <span>Index</span></h1>
+<div class="toolbar">
+<button id="runTop" type="button">Screen + backtest</button>
+</div></div>
+<p class="sub">A Solana long-tail screener and DEX strategy backtester that keeps the dead pools in.
+Every result shows its fees, its slippage, and how much better it would have looked if we had
+quietly deleted everything that died.</p>
+<div id="banner" class="banner">Loading…</div>
+<div class="controlrow">
+<button id="panelToggle" class="ghost" type="button" aria-expanded="false" aria-controls="filtersPanel" aria-label="Show filters and rules">☰ Filters &amp; rules</button>
+<div class="viewtoggle" role="group" aria-label="Choose how much detail to show">
+<button id="viewSimple" type="button" aria-pressed="true">Simplified view</button>
+<button id="viewDetailed" type="button" aria-pressed="false">Detailed view</button>
+</div>
+</div>
+<div class="grid panel-closed" id="layout">
+<aside class="card" id="filtersPanel" hidden><h2>Filters &amp; rules</h2>
+<label>Data mode</label><select id="mode"><option value="sample">Synthetic sample (no key)</option><option value="live">Live — CoinGecko API</option></select>
+<label>Min reserve (USD)</label><input id="minReserveUsd" type="number" value="10000">
+<label>Max reserve — long-tail ceiling (USD)</label><input id="maxReserveUsd" type="number" value="2000000">
+<label>Min 24h volume (USD)</label><input id="minVolume24hUsd" type="number" value="5000">
+<label>Min pool age (hours)</label><input id="minAgeHours" type="number" value="24">
+<label>Top N by trailing momentum</label><input id="topN" type="number" value="10">
+<label>Momentum lookback (days)</label><input id="lookbackDays" type="number" value="7">
+<label>Hold (days)</label><input id="holdDays" type="number" value="30">
+<label>Paper portfolio (USD)</label><input id="notionalUsd" type="number" value="10000">
+<label>DEX fee per side (bps)</label><input id="feeBpsPerSide" type="number" value="25">
+<label>Base slippage per side (bps)</label><input id="baseSlippageBps" type="number" value="30">
+<label>Dead-pool recovery (%)</label><input id="deadRecoveryPct" type="number" value="0">
+<button id="run">Screen + backtest</button>
+<button id="snap" class="ghost">Capture live snapshot</button>
+<p class="mut" id="snapInfo" style="font-size:12px"></p></aside>
+<main>
+<div id="simplifiedView">
+<section class="card"><h2>The result, in plain words</h2>
+<p class="simple-intro">A pool is a pot of two tokens that people trade against. This test pretends to buy a small basket of pools, then keeps every pick in the score — including pools that stopped trading.</p>
+<div id="simpleNote"></div>
+<div class="simple-kpis" id="simpleKpis"></div>
+<p class="explainer" id="simpleExplainer"></p>
+<h2>Every pick, one tile</h2>
+<p class="simple-intro">Green finished above zero after costs, red finished below zero, and grey was about flat. “Trading costs” means exchange fees plus slippage — the worse price you can get when a small pool moves as you trade.</p>
+<div class="tiles" id="simpleTiles"></div>
+</section>
+</div>
+<div id="detailedView" hidden>
+<section class="card"><h2>The honest number vs the published one</h2><div class="kpis" id="kpis"></div>
+<canvas id="chart" width="900" height="300"></canvas>
+<p class="mut" style="font-size:12px">Green: dead pools kept in. Red dashed: survivors only — the same trades, graveyard deleted.</p>
+<div class="assump" id="assump"></div></section>
+<section class="card"><h2>Return distribution (net of all costs)</h2><div id="dist"></div></section>
+<section class="card"><h2>Positions — costs next to every result</h2><div class="scroll"><table id="pos"></table></div></section>
+<section class="card"><h2>Screener universe <span class="mut" id="uniInfo"></span></h2>
+<div class="scroll"><table id="pools"></table></div></section>
+</div>
+</main></div>
+<footer id="foot">Paper trading only. No wallet, no signing, no funds. Not financial advice.</footer>
+</div><script src="app.js"></script></body></html>

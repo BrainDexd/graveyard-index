@@ -1,0 +1,1 @@
+{"description":"Solana long-tail screener + DEX backtester without survivorship bias. Data by CoinGecko.","engines":{"node":">=20"},"name":"graveyard-index","private":true,"scripts":{"start":"node server.mjs","test":"node --test"},"type":"module","version":"0.1.0"}
