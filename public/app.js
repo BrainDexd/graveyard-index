@@ -31,7 +31,7 @@ function drawChart(honest, biased) {
     pts.forEach((p, i) => i ? x.lineTo(X(i, pts.length), Y(p.value)) : x.moveTo(X(i, pts.length), Y(p.value)));
     x.stroke(); x.setLineDash([]);
   };
-  line(biased, '#ff6b6b', [7, 5]); line(honest, '#3ddc97', []);
+  line(biased, '#ff6b6b', [7, 5]); line(honest, '#9d8cff', []);
   if (honest.length) {
     x.fillStyle = '#8fa1b8';
     x.fillText(honest[0].date, pad, c.height - 8);
@@ -47,13 +47,16 @@ async function verify(address, el) {
 }
 
 // Filters & rules start hidden in Simplified (clean first read) and pinned
-// open in Detailed (judges/auditors want the knobs). On hover-capable
+// open in Detailed on larger screens (judges/auditors want the knobs); on
+// small screens Detailed also starts closed so the tall panel does not push
+// the results far down. On hover-capable
 // pointers, hovering the burger peeks at the panel: it stays while the
 // pointer is over the button or the panel, or while focus is inside it,
 // and closes after a short grace delay otherwise. Clicking the burger pins
 // it open (click again to close), which is also the whole interaction for
 // touch and keyboard. Each view remembers its own pinned choice.
-const panelPinned = { simplified: false, detailed: true };
+const smallMQ = matchMedia('(max-width: 860px)');
+const panelPinned = { simplified: false, detailed: !smallMQ.matches };
 const hoverMQ = matchMedia('(hover: hover) and (pointer: fine)');
 const pointerOver = new Set();
 let currentView = 'simplified';
@@ -209,7 +212,7 @@ async function run() {
       selection uses formation-time data only.`;
     const max = Math.max(1, ...h.distribution.map(d => d.count));
     $('dist').innerHTML = h.distribution.map(d =>
-      `<div class="bar"><span>${d.label}</span><i style="width:${d.count / max * 320}px;${d.label.startsWith('0%')||d.label.startsWith('>') ? '' : 'background:var(--bad)'}"></i>${d.count}</div>`).join('');
+      `<div class="bar"><span>${d.label}</span><i style="width:${d.count / max * 100}%;${d.label.startsWith('0%')||d.label.startsWith('>') ? '' : 'background:var(--bad)'}"></i>${d.count}</div>`).join('');
     $('pos').innerHTML = `<tr><th>Pool</th><th>Status</th><th>Reserve</th><th>Momentum</th><th>Gross</th>
       <th>Buy cost</th><th>Sell cost</th><th>Net</th><th>Solana</th></tr>` + r.positions.map((x, i) => `<tr>
       <td>${x.name}<br><small class="mut">${x.dex} · ${String(x.address).slice(0, 10)}…</small></td>
