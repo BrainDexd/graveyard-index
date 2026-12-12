@@ -38,6 +38,15 @@ chart, positions table, and screener. Screen and backtest controls live in a
 Both views keep the same honesty labels: synthetic sample data is marked as not
 market data, and an unfinished live hold is marked as not a final strategy result.
 
+## Screenshots
+
+Synthetic sample mode (labelled in-app as not market data); live mode shows real
+CoinGecko pool names with the same layout.
+
+![Simplified view](https://graveyard-index.vercel.app/screenshots/simplified.png)
+![Detailed view](https://graveyard-index.vercel.app/screenshots/detailed.png)
+![Mobile view](https://graveyard-index.vercel.app/screenshots/mobile.png)
+
 ## Run it (30 seconds, no key, no dependencies)
 
 Requires Node ≥ 20. There is nothing to install.
